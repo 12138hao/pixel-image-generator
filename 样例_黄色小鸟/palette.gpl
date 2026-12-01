@@ -1,0 +1,21 @@
+GIMP Palette
+Name: pixelforge_walk
+Columns: 8
+#
+ 89  23   0	color_00  #591700
+ 79  30  35	color_01  #4f1e23
+247 240 186	color_02  #f7f0ba
+108  37  35	color_03  #6c2523
+235 207  67	color_04  #ebcf43
+214 128  37	color_05  #d68025
+194  75  33	color_06  #c24b21
+221 140  35	color_07  #dd8c23
+238 206  71	color_08  #eece47
+241 213 106	color_09  #f1d56a
+163  63  39	color_10  #a33f27
+236 176  52	color_11  #ecb034
+141  49  37	color_12  #8d3125
+125 115 124	color_13  #7d737c
+162 172 165	color_14  #a2aca5
+241 195  61	color_15  #f1c33d
+234 107  29	color_16  #ea6b1d

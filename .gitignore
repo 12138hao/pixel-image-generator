@@ -1,0 +1,44 @@
+# ---- 构建产物（体积大，用 build_exe.py 自行构建）----
+dist/
+dist_v*/
+build/
+build_v*/
+*.spec
+
+# ---- 运行产物与测试数据 ----
+runs/
+*.log
+
+# ---- 开发期临时目录 ----
+M0_v2/
+_archive/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# ---- 备份文件 ----
+*.bak
+*.bak_*
+*~
+
+# ---- 本地缓存 ----
+app/translate_cache.json
+
+# ---- 已删功能的演示产物 / 早期探针 / 临时实验 ----
+演示_复杂动作/
+probe/
+revisit/
+
+# ---- 旧界面截图（非产品内容）----
+desktop/preview_*.png
+desktop/ui_*.png

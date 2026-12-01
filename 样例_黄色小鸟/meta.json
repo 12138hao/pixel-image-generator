@@ -1,0 +1,72 @@
+{
+  "generator": "像素工坊 / PixelForge",
+  "action": "walk",
+  "body_plan": "bird",
+  "grid": [
+    96,
+    96
+  ],
+  "frames": 6,
+  "fps": 8,
+  "layout": "horizontal",
+  "sheet": "sheet.png",
+  "sprite": "sprite.png",
+  "gif": "anim.gif",
+  "palette": [
+    "#591700",
+    "#4f1e23",
+    "#f7f0ba",
+    "#6c2523",
+    "#ebcf43",
+    "#d68025",
+    "#c24b21",
+    "#dd8c23",
+    "#eece47",
+    "#f1d56a",
+    "#a33f27",
+    "#ecb034",
+    "#8d3125",
+    "#7d737c",
+    "#a2aca5",
+    "#f1c33d",
+    "#ea6b1d"
+  ],
+  "frame_boxes": [
+    [
+      0,
+      0,
+      96,
+      96
+    ],
+    [
+      96,
+      0,
+      96,
+      96
+    ],
+    [
+      192,
+      0,
+      96,
+      96
+    ],
+    [
+      288,
+      0,
+      96,
+      96
+    ],
+    [
+      384,
+      0,
+      96,
+      96
+    ],
+    [
+      480,
+      0,
+      96,
+      96
+    ]
+  ]
+}
