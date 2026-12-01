@@ -1,0 +1,57 @@
+# 使用许可 · License
+
+**像素绘画图生成器 (Pixel Image Generator)**
+
+Copyright (c) 2026 12138hao
+
+---
+
+## 中文（以本段为准）
+
+本软件及其全部源代码、文档、图标与附带样例，**仅限个人学习、研究与技术交流使用**。
+
+### 允许
+
+- 下载、阅读、学习源码
+- 在本地运行，用于个人练习、课程作业、技术研究
+- 复制少量代码片段用于学习，并注明出处
+- 通过 Issue / Pull Request 参与改进
+
+### 禁止
+
+- **任何形式的商业用途**，包括但不限于：售卖本软件或其修改版、作为付费产品的组成部分、
+  用于接单交付、用于带广告收入的线上服务
+- 去除或隐藏本许可与署名
+- 将本软件或其衍生作品发布到应用商店、付费平台
+
+> 如确有商业使用需求，请先联系作者获得书面授权。
+
+### 关于生成的素材
+
+使用本软件生成的图片、动画素材，同样**不得用于商业项目**；
+可用于个人学习、非商业的原型演示与练习作品。
+
+### 免责
+
+本软件按"现状"提供，不附带任何明示或暗示的担保。
+使用本软件及其生成内容所产生的一切后果与责任，由使用者自行承担。
+
+---
+
+## English (reference only; the Chinese text above prevails)
+
+This software and all its source code, documentation, icons and bundled samples
+are licensed **for personal study, research and technical exchange only**.
+
+**Commercial use of any kind is prohibited**, including but not limited to selling
+the software or modified versions, bundling it into paid products, using it for
+client work, or running it as an ad-supported service.
+
+Assets generated with this tool are likewise **not for commercial projects**;
+they may be used for personal learning, non-commercial prototypes and practice.
+
+For commercial licensing, contact the author for written permission.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE AUTHORS ARE
+NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE
+SOFTWARE OR ITS GENERATED CONTENT.
