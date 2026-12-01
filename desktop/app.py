@@ -18,12 +18,26 @@ import time
 import traceback
 
 from PySide6.QtCore import QObject, QRect, QSize, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
+from PySide6.QtGui import QColor, QImage, QPainter, QPixmap, QIcon
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit,
     QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox, QSplitter, QVBoxLayout, QWidget,
 )
+
+def _res(*parts):
+    """找随包资源：打包后先在 _MEIPASS / exe 同级找，再退回源码目录。"""
+    cands = []
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        cands.append(os.path.join(base, *parts))
+    cands.append(os.path.join(os.path.dirname(os.path.abspath(sys.executable)), *parts))
+    cands.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), *parts))
+    for c in cands:
+        if os.path.exists(c):
+            return c
+    return cands[-1]
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_DIR = os.path.join(ROOT, "app")
@@ -317,6 +331,14 @@ class MainWindow(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("像素绘画图生成器")
+        for _ico in (_res("icon.ico"), _res("desktop", "icon.ico"),
+                     _res("icon.png"), _res("desktop", "icon.png")):
+            if os.path.exists(_ico):
+                try:
+                    self.setWindowIcon(QIcon(_ico))
+                except Exception:  # noqa: BLE001
+                    pass
+                break
         self.resize(1280, 820)
         self.anchor_raw = None
         self.last_out = None
