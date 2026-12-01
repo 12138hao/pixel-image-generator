@@ -53,6 +53,12 @@ if getattr(sys, "frozen", False):
     if _exe_dir not in sys.path:
         sys.path.insert(0, _exe_dir)
 
+def _base_log_dir() -> str:
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return ROOT
+
+
 RUNS = os.path.join(ROOT, "runs")
 
 # 每个预设都对应一套**真能用**的配置（见 start_forge 里的 PRESET_CFG）。
@@ -812,8 +818,25 @@ class MainWindow(QWidget):
         self._set_busy(True)
 
     def _set_busy(self, b):
+        """跑任务期间禁用会互相打架的按钮。
 
-            w.setEnabled(not b)
+        2026-12-02 修复：删「复杂动作 / WAN」时把 for 循环那行一并删掉了，
+        只剩 `w.setEnabled(not b)`、w 未定义 →
+        出图线程照跑、文件也写了，但 on_done → _end() 抛 NameError，
+        界面永远不刷新（表现为"生成不出图"）。
+        """
+        names = ("btn_go", "btn_again", "btn_deform", "btn_proc", "btn_export",
+                 "btn_anim_pack", "btn_anim_check", "btn_dup_frame",
+                 "btn_del_frame", "btn_undo_frame")
+        for name in names:
+            w = getattr(self, name, None)
+            if w is not None:
+                w.setEnabled(not b)
+        for w in (getattr(self, "canon_buttons", None) or []):
+            try:
+                w.setEnabled(not b)
+            except Exception:  # noqa: BLE001
+                pass
 
     def _end(self):
         self._set_busy(False)
@@ -1427,8 +1450,23 @@ class MainWindow(QWidget):
             self.lbl_anchor.setText("未选定（在左边候选卡片上点「设为角色锚」）")
             self.lbl_anchor.setStyleSheet("color:#8b95a3;font-size:12px;")
 
+    def _log_error(self, text: str, kind: str = "error") -> str:
+        """把报错写到 exe 旁边的 logs/ 里，方便事后排查（界面日志关了窗口就没了）。"""
+        try:
+            d = os.path.join(_base_log_dir(), "logs")
+            os.makedirs(d, exist_ok=True)
+            p = os.path.join(d, f"{kind}_{time.strftime('%Y%m%d_%H%M%S')}.log")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+            return p
+        except Exception:  # noqa: BLE001
+            return ""
+
     def on_fail(self, msg):
         self._end()
+        path = self._log_error(str(msg), "fail")
+        if path:
+            self.append_log(f"错误详情已写入：{path}")
         self.append_log(msg)
         QMessageBox.warning(self, "出错了", msg.splitlines()[-1][:300])
 
@@ -1521,7 +1559,75 @@ QLabel { color: #cfd6df; }
 """
 
 
+def _selftest(log_path: str) -> int:
+    """打包环境自检：跑一次完整生成，把每步结果写进文件。
+
+    用法：像素绘画图生成器.exe --selftest
+    为什么要有：界面里报错只弹窗，打包后拿不到 traceback；
+    这个模式能把"哪一步坏了"写进文件，远程也能排查。
+    """
+    lines = []
+
+    def say(msg):
+        lines.append(str(msg))
+        print(msg, flush=True)
+
+    say(f"frozen={getattr(sys, 'frozen', False)}")
+    say(f"executable={sys.executable}")
+    say(f"_MEIPASS={getattr(sys, '_MEIPASS', None)}")
+    say(f"__file__={__file__}")
+    say(f"ROOT={ROOT}")
+    say(f"APP_DIR 存在={os.path.isdir(APP_DIR)}  PIX_DIR 存在={os.path.isdir(PIX_DIR)}")
+    say(f"sys.path[:4]={sys.path[:4]}")
+    ok = False
+    try:
+        import comfy
+        cfg = comfy.load_settings()
+        say(f"comfy 设置: port={cfg.get('port')} dir={cfg.get('comfy_dir')}")
+        say(f"comfy.is_up={comfy.is_up(cfg.get('port', 8288))}")
+        import forge
+        say(f"forge.SERVER={forge.SERVER}")
+        say(f"forge.DEFAULT.route={forge.DEFAULT.get('route')}")
+        import pixelizer
+        say(f"pixelizer={pixelizer.__file__}")
+        import subject, translate, actions, rig  # noqa: F401
+        say("依赖模块全部导入成功")
+        out = os.path.join(ROOT, "runs", "_selftest")
+        os.makedirs(out, exist_ok=True)
+        res = forge.forge("一只灰色的小狼，白色胸口，尖耳朵，像素风", out,
+                          n=1, seed=1234, progress=lambda m: say("  " + str(m)))
+        cands = res.get("candidates") or []
+        say(f"候选数={len(cands)} best={res.get('best')}")
+        ok = bool(res.get("best"))
+        # 界面层自检：_set_busy 这类"生成完但界面不刷新"的 bug，
+        # 只有真的建一次窗口才能抓到
+        try:
+            os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+            from PySide6.QtWidgets import QApplication
+            _app = QApplication.instance() or QApplication([])
+            win = MainWindow()
+            win._set_busy(True)
+            win._set_busy(False)
+            say("界面自检：_set_busy 正常")
+        except Exception:  # noqa: BLE001
+            say("!! 界面自检失败：")
+            say(traceback.format_exc())
+    except Exception:  # noqa: BLE001
+        say("!! 异常：")
+        say(traceback.format_exc())
+    try:
+        with open(log_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines))
+        print("日志已写入", log_path)
+    except Exception:  # noqa: BLE001
+        print("写日志失败", log_path)
+    return 0 if ok else 1
+
+
 def main():
+    if "--selftest" in sys.argv:
+        log_path = os.path.join(_base_log_dir(), "selftest.log")
+        return _selftest(log_path)
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     # 中文字体：Windows 上优先雅黑，避免方块

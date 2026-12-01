@@ -157,6 +157,42 @@ def main():
             except Exception as e:  # noqa: BLE001
                 bad(f"动作 {key}", f"异常 {type(e).__name__}: {e}")
 
+    # ---------- 6) 端到端真点「生成」（ComfyUI 在线才跑）----------
+    print("\n[6] 端到端：真点「生成」并等结果")
+    if quick:
+        ok("端到端（quick 跳过）")
+    else:
+        engine_up = False
+        try:
+            import comfy
+            engine_up = comfy.is_up(comfy.load_settings().get("port", 8288))
+        except Exception:  # noqa: BLE001
+            engine_up = False
+        if not engine_up:
+            ok("端到端（ComfyUI 未运行，跳过）")
+        else:
+            win.desc.setPlainText("一只灰色的小狼，白色胸口，尖耳朵，像素风")
+            before = len(getattr(win, "log", None).toPlainText() if getattr(win, "log", None) else "")
+            try:
+                win.start_forge()
+                dt = wait_idle(win, timeout=300)
+                log_text = win.log.toPlainText() if getattr(win, "log", None) else ""
+                new_text = log_text[before:] if len(log_text) >= before else log_text
+                out = getattr(win, "last_out", None)
+                pngs = []
+                if out and os.path.isdir(out):
+                    pngs = [f for f in os.listdir(out) if f.endswith("_px.png")]
+                if dt is None:
+                    bad("端到端生成", "超时（>300s）")
+                elif "完成：" not in new_text:
+                    bad("端到端生成", f"没走到完成（日志尾：{log_text[-160:]}）")
+                elif not pngs:
+                    bad("端到端生成", f"完成但没有像素产物（{out}）")
+                else:
+                    ok("端到端生成", f"{dt:.1f}s，{len(pngs)} 张像素图")
+            except Exception as e:  # noqa: BLE001
+                bad("端到端生成", f"异常 {type(e).__name__}: {e}")
+
     print("\n" + "=" * 68)
     print(f"通过 {len(PASSES)} 项，失败 {len(FAILS)} 项")
     for name, why in FAILS:
