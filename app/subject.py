@@ -246,8 +246,64 @@ def compile_prompt(desc: str, style_template: str, en_text: str | None = None) -
     return out + ", " + BASE_TAIL
 
 
+# 用户明确要求的特征 → 对应的负向词必须放过。
+# 背景：SPECIES 表给每种生物配了"刻板负向词"（龙的 horns/wings/scales…），
+# 本意是防止"圆滚滚的龙"被画成写实巨龙；
+# 但以前是无条件生效——用户写"巨大的翅膀、锋利的牙齿"，
+# 负向词里却禁止 wings / sharp teeth，等于自己跟自己打架（2026-12-02 发现）。
+REQUEST_RULES = {
+    "wings": ("翅膀", "翼", "wing"),
+    "horns": ("角", "horn"),
+    "scales": ("鳞", "scale"),
+    "spikes": ("刺", "spike"),
+    "sharp teeth": ("牙", "齿", "tooth", "teeth"),
+    "long snout": ("长嘴", "吻部", "snout"),
+    "lizard head": ("蜥蜴",),
+    "reptile": ("爬行", "reptile"),
+    "armor plates": ("盔甲", "甲片", "armor"),
+    "realistic bird": (),
+    "feathers everywhere": ("羽毛", "feather"),
+    "whiskers": ("胡须", "whisker"),
+    "long tail": ("尾巴", "尾", "tail"),
+    "pointed ears": ("尖耳朵", "耳", "ear"),
+    "snout": ("嘴", "吻", "snout"),
+    "realistic fur": ("毛", "fur"),
+    "long ears": ("耳朵", "耳", "ear"),
+    "gears": ("齿轮", "gear"),
+    "wires": ("线", "wire"),
+    "mechanical joints": ("关节", "joint"),
+    "humanoid": ("人形",),
+}
+
+
+_NEG_PREFIX = ("无", "没有", "没", "不", "非", "别")
+
+
+def _mentions(desc: str, trigger: str) -> bool:
+    """描述里是否**正面**提到这个词（排除"无棱角""没有翅膀"这种否定）。"""
+    text = (desc or "").lower()
+    t = trigger.lower()
+    start = 0
+    while True:
+        i = text.find(t, start)
+        if i < 0:
+            return False
+        head = text[max(0, i - 3):i]
+        if not any(p in head for p in _NEG_PREFIX):
+            return True
+        start = i + len(t)
+
+
+def _user_wants(term: str, desc: str) -> bool:
+    """用户描述里是否明确要了这个特征。"""
+    for key, triggers in REQUEST_RULES.items():
+        if key in term.lower():
+            return any(_mentions(desc, t) for t in triggers if t)
+    return False
+
+
 def compile_negative(desc: str, style_neg: str = "") -> str:
-    """把刻板特征塞进负向词。"""
+    """把刻板特征塞进负向词（用户明确要求的除外）。"""
     info = parse(desc)
     parts = [p.strip() for p in (style_neg or "").split(",") if p.strip()]
     # 模型经常把"生成一个角色"理解成画一张**角色设定图**（3×3 多视图），
@@ -261,7 +317,11 @@ def compile_negative(desc: str, style_neg: str = "") -> str:
     # 背景类：模型爱画"带框的精灵图"，正向压不住就再在负向里点名
     parts += ["frame, border, panel, vignette, gradient background, grey background, "
               "backdrop, floor, scenery, wall"]
-    parts += info["stereotype"]
+    # 只压"用户没要求"的刻板特征：写了"翅膀"就不要再把 wings 放进负向词
+    dropped = [t for t in info["stereotype"] if _user_wants(t, desc)]
+    parts += [t for t in info["stereotype"] if t not in dropped]
+    if dropped:
+        print(f"[负向词] 放过用户明确要求的特征：{', '.join(dropped)}")
     low = (desc or "").lower()
     for name, tpl in ARCHETYPES.items():
         if any(k in low for k in tpl["keys"]):
