@@ -930,9 +930,12 @@ class MainWindow(QWidget):
             cands = res.get("candidates") or []
             self.append_log(f"完成：{len(cands)} 张")
             self._show_candidates(cands)
-            self._push_history("出图", self.desc.toPlainText().strip(),
-                               [c.get("png") for c in cands if c.get("png")],
-                               out=info.get("out"))
+            self._push_history(
+                "出图", self.desc.toPlainText().strip(),
+                [(c.get("raw") or c.get("png")) for c in cands
+                 if (c.get("raw") or c.get("png"))],
+                out=info.get("out"),
+                thumbs=[c.get("png") for c in cands if c.get("png")])
         else:
             n = info.get("n", 4)
             tag = info.get("tag", "f")
@@ -1022,15 +1025,21 @@ class MainWindow(QWidget):
         except Exception as e:  # noqa: BLE001
             self.append_log(f"历史保存失败：{e}")
 
-    def _push_history(self, kind, prompt, paths, gif=None, out=None):
-        """记一条历史：谁、什么时候、什么提示词、产出在哪。"""
+    def _push_history(self, kind, prompt, paths, gif=None, out=None, thumbs=None):
+        """记一条历史：谁、什么时候、什么提示词、产出在哪。
+
+        paths  = **显示用**的图（出图时存 1024 原图，不是 128 像素成品）
+        thumbs = 缩略图条用的图（像素成品）
+        2026-12-02 修复：以前只存像素成品，点历史时把 128px 放大 6 倍，看着像花了。
+        """
         import datetime
         paths = [p for p in (paths or []) if p]
         if not paths and not gif:
             return
         item = {"time": datetime.datetime.now().strftime("%m-%d %H:%M"),
                 "kind": kind, "prompt": (prompt or "").strip()[:80],
-                "paths": paths, "gif": gif if gif and os.path.exists(gif) else None,
+                "paths": paths, "thumbs": [t for t in (thumbs or []) if t],
+                "gif": gif if gif and os.path.exists(gif) else None,
                 "out": out}
         self.history.insert(0, item)
         self.history = self.history[:60]
@@ -1053,10 +1062,11 @@ class MainWindow(QWidget):
             return
         it = self.history[row]
         paths = [p for p in (it.get("paths") or []) if os.path.exists(p)]
+        thumbs = [p for p in (it.get("thumbs") or []) if os.path.exists(p)]
         if paths:
             self.frames = paths
-            self.canvas.set_image(paths[0])
-            self._show_frames(paths)
+            self.canvas.set_image(paths[0])          # 画布：原图
+            self._show_frames(thumbs or paths, set_canvas=False)
         gif = it.get("gif")
         if gif and os.path.exists(gif):
             self._play_gif(gif)
@@ -1513,8 +1523,8 @@ class MainWindow(QWidget):
         for c in cands:
             self._add_thumb(c.get("png"), c.get("raw"), c.get("tag", ""))
 
-    def _show_frames(self, paths):
-        if paths:
+    def _show_frames(self, paths, set_canvas=True):
+        if paths and set_canvas:
             self.canvas.set_image(paths[0])
         if hasattr(self, "lbl_sel"):
             self._select_frame(0)
