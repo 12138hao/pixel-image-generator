@@ -412,6 +412,23 @@ class MainWindow(QWidget):
         self.view.setToolTip("生成的朝向。自动 = 不额外指定，让模型按描述自己定；\n"
                              "想要侧身立绘就选侧面，动作帧更自然。")
         g.addWidget(self.view, 2, 1)
+        # 提示词附加项：这些以前是写死在代码里的"强制词"，现在可逐项关掉
+        self.switch_boxes = {}
+        try:
+            import subject as _SUBJ
+            _sw_defs = list(_SUBJ.SWITCHES.items())
+        except Exception:  # noqa: BLE001
+            _sw_defs = []
+        if _sw_defs:
+            gb = QGroupBox("提示词附加项（勾上才加，可逐项关掉）")
+            gbv = QGridLayout(gb)
+            for _i, (_k, (_cn, _en)) in enumerate(_sw_defs):
+                cb = QCheckBox(_cn)
+                cb.setChecked(_k != "mascot")
+                cb.setToolTip(_en)
+                self.switch_boxes[_k] = cb
+                gbv.addWidget(cb, _i // 2, _i % 2)
+            g.addWidget(gb, 8, 0, 1, 2)
         g.addWidget(QLabel("候选数量"), 3, 0)
         self.n = QSpinBox()
         self.n.setRange(1, 8)
@@ -892,6 +909,8 @@ class MainWindow(QWidget):
         # 美术方向：真正传进 cfg，forge.build_prompt / style_negative 都会读它
         cfg["art_style"] = self.style.currentData() or "none"
         cfg["view"] = view_key
+        cfg["switches"] = {k: cb.isChecked()
+                           for k, cb in (getattr(self, "switch_boxes", None) or {}).items()}
         pname = dict(PRESETS).get(preset, preset)
         sname = dict(STYLES).get(cfg["art_style"], cfg["art_style"])
         self.append_log(f"预设：{pname}　美术方向：{sname}　种子：{self.seed.value()}")

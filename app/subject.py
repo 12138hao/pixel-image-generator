@@ -135,7 +135,8 @@ def parse(desc: str) -> dict:
             "stereotype": stereo, "colors": colors}
 
 
-def compile_prompt(desc: str, style_template: str, en_text: str | None = None) -> str:
+def compile_prompt(desc: str, style_template: str, en_text: str | None = None,
+                   switches: dict | None = None) -> str:
     """形状优先的提示词：形状在最前，物种退居其次，颜色单独强调。
 
     desc 传**中文原文**（要拿它解析形状/物种/颜色）；en_text 是翻译后的整句，
@@ -229,7 +230,8 @@ def compile_prompt(desc: str, style_template: str, en_text: str | None = None) -
     # （用户反馈：生成的图千篇一律正面站立）。
     # 改为只在描述里出现"圆润/可爱"时才加。
     _low_all = (desc or "")
-    if any(k in _low_all for k in ("圆润", "可爱", "圆滚滚", "萌", "Q版", "q版")):
+    _wants_cute = any(k in _low_all for k in ("圆润", "可爱", "圆滚滚", "萌", "Q版", "q版"))
+    if _wants_cute or _sw(switches, "mascot"):
         subject += ", cute mascot proportion, simplified anatomy"
     if _obj_hit:
         # 小物件**必须用极简尾巴**：实测带上 "cute mascot proportion, simplified anatomy"
@@ -243,7 +245,34 @@ def compile_prompt(desc: str, style_template: str, en_text: str | None = None) -
                 " full body, centered, plain white background, flat colors, "
                 "clean dark outline, limited palette, one single character")
     out = style_template.format(subject=subject)
-    return out + ", " + BASE_TAIL
+    tail = []
+    if _sw(switches, "white_bg"):
+        tail.append("single character isolated on pure white background, centered")
+    if _sw(switches, "no_frame"):
+        tail.append("no frame, no border, no panel, no ground, no shadow")
+    tail.append("clean 1px dark outline, cel shading, limited palette, full body")
+    return out + ", " + ", ".join(tail)
+
+
+# 提示词附加项：界面上以中文开关呈现，用户可逐项关掉。
+# 键名 → (中文名, 说明)；具体控制哪些片段见 compile_prompt / compile_negative。
+SWITCHES = {
+    "white_bg": ("白底单角色", "single character isolated on pure white background, centered"),
+    "no_frame": ("无边框 / 无地面 / 无影子", "no frame, no border, no panel, no ground, no shadow"),
+    "sheet_neg": ("负向：角色图集", "character sheet, reference sheet, sprite sheet, grid layout, tiled"),
+    "bg_neg": ("负向：边框背景", "frame, border, panel, vignette, gradient/grey background, backdrop, floor, scenery, wall"),
+    "stereo_neg": ("负向：物种刻板特征", "龙的 horns/wings/scales 等（你明确要求时会自动放过）"),
+    "angular_neg": ("负向：尖角棱角", "sharp edges, spikes, angular geometry"),
+    "mascot": ("吉祥物比例（默认关）", "cute mascot proportion, simplified anatomy"),
+}
+DEFAULT_SWITCHES = {k: (k != "mascot") for k in SWITCHES}
+
+
+def _sw(switches, key):
+    """开关是否打开（没传就用默认）。"""
+    if not switches:
+        return DEFAULT_SWITCHES.get(key, True)
+    return bool(switches.get(key, DEFAULT_SWITCHES.get(key, True)))
 
 
 # 用户明确要求的特征 → 对应的负向词必须放过。
@@ -302,7 +331,7 @@ def _user_wants(term: str, desc: str) -> bool:
     return False
 
 
-def compile_negative(desc: str, style_neg: str = "") -> str:
+def compile_negative(desc: str, style_neg: str = "", switches: dict | None = None) -> str:
     """把刻板特征塞进负向词（用户明确要求的除外）。"""
     info = parse(desc)
     parts = [p.strip() for p in (style_neg or "").split(",") if p.strip()]
@@ -312,23 +341,27 @@ def compile_negative(desc: str, style_neg: str = "") -> str:
     # 2026-12-02：原来这里把 multiple views / turnaround / front and side view 一起压掉了，
     # 本意是防"角色设定图"，但副作用是**连侧身都不让画**（用户反馈侧视图消失）。
     # 只保留真正指向"设定图/图集"的词。
-    parts += ["character sheet, reference sheet, grid layout, sprite sheet, "
-              "several characters, tiled, multiple panels"]
+    if _sw(switches, "sheet_neg"):
+        parts += ["character sheet, reference sheet, grid layout, sprite sheet, "
+                  "several characters, tiled, multiple panels"]
     # 背景类：模型爱画"带框的精灵图"，正向压不住就再在负向里点名
-    parts += ["frame, border, panel, vignette, gradient background, grey background, "
-              "backdrop, floor, scenery, wall"]
+    if _sw(switches, "bg_neg"):
+        parts += ["frame, border, panel, vignette, gradient background, grey background, "
+                  "backdrop, floor, scenery, wall"]
     # 只压"用户没要求"的刻板特征：写了"翅膀"就不要再把 wings 放进负向词
-    dropped = [t for t in info["stereotype"] if _user_wants(t, desc)]
-    parts += [t for t in info["stereotype"] if t not in dropped]
-    if dropped:
-        print(f"[负向词] 放过用户明确要求的特征：{', '.join(dropped)}")
+    if _sw(switches, "stereo_neg"):
+        dropped = [t for t in info["stereotype"] if _user_wants(t, desc)]
+        parts += [t for t in info["stereotype"] if t not in dropped]
+        if dropped:
+            print(f"[负向词] 放过用户明确要求的特征：{', '.join(dropped)}")
     low = (desc or "").lower()
     for name, tpl in ARCHETYPES.items():
         if any(k in low for k in tpl["keys"]):
             parts += [p.strip() for p in tpl["neg"].split(",") if p.strip()]
             break
     # 明确压"棱角"类
-    parts += ["sharp edges", "spikes", "angular geometry"]
+    if _sw(switches, "angular_neg"):
+        parts += ["sharp edges", "spikes", "angular geometry"]
     seen, out = set(), []
     for p in parts:
         k = p.lower()

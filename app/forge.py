@@ -301,7 +301,8 @@ def _build_prompt_inner(desc, cfg):
             st = art_styles.STYLES.get(style)
             if st:
                 tpl = st.get("free") or tpl
-        return SUBJ.compile_prompt(desc, tpl, en_text=en)
+        return SUBJ.compile_prompt(desc, tpl, en_text=en,
+                                   switches=(cfg or {}).get("switches"))
     except Exception as e:  # noqa: BLE001
         print(f"[warn] 形状优先编译失败，退回简单拼接：{e}")
 
@@ -339,7 +340,8 @@ def forge(desc, out_dir, cfg=None, n=4, seed=1234, progress=None, ref_png=None):
     # 负向词：默认 + 美术方向 + 物种刻板特征（角/翅膀/鳞片…）
     try:
         import subject as SUBJ
-        cfg["negative"] = SUBJ.compile_negative(desc, style_negative(cfg.get("art_style")))
+        cfg["negative"] = SUBJ.compile_negative(
+            desc, style_negative(cfg.get("art_style")), switches=cfg.get("switches"))
     except Exception as e:  # noqa: BLE001
         print(f"[warn] 负向词编译失败：{e}")
         if cfg.get("art_style"):
