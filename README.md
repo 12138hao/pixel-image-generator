@@ -1,5 +1,14 @@
 # 像素绘画图生成器 · Pixel Image Generator
 
+<p align="center">
+  <img src="docs/screenshots/gui_girl.png" width="49%" alt="一句话生成的像素角色">
+  <img src="docs/screenshots/gui_dragon.png" width="49%" alt="生成西方龙与动作包">
+</p>
+
+<p align="center">
+  <sub>左：输入「一个女孩」的生成结果　|　右：生成西方龙，可继续出 8 套动作并导出</sub>
+</p>
+
 > ⚠️ **仅供学习与交流，禁止商业使用。**
 > 本软件及生成素材仅限个人学习、研究与技术交流；商用请联系作者取得书面授权。
 > 详见 [LICENSE](LICENSE)。
