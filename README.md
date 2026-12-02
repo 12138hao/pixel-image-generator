@@ -76,7 +76,8 @@
 
 ## 四、怎么用
 
-1. 写描述 → 点生成（约 150 秒，出 2 个候选）
+1. 写描述 → 选**视角**（自动 / 正面 / 四分之三 / 侧面左右 / 背面）→ 点生成
+   （2 个候选各用不同种子，约 85 秒；想换姿态点「换一批」换种子）
 2. 在满意的那张**像素成品**上点「设为角色锚」
 3. 点 8 个动作按钮（每个约 0.7 秒），或点「① 分件动画」按文字出帧
 4. 勾上「导出前必须通过验收」→ 点「导出动作包」
@@ -97,9 +98,15 @@
 python app\anim_check.py  runs\pack_demo_knight      :: 8 项硬指标（发布闸门）
 python app\bench_anim.py  runs\pack_demo_knight\walk :: 动画质量量尺（也能量别人的动画）
 python app\anim_quality.py runs\pack_demo_knight     :: 脚滑/轮廓跳变/帧间均匀度（信息性）
-python app\ui_check.py                               :: 界面回归 29 项（真的点按钮）
+python app\ui_check.py                               :: 界面回归 30 项（真的点按钮 + 真跑一次生成）
 python desktop\make_icon.py                          :: 从 icon_src.png 重新生成图标
+
+:: 打包后排查用：跑一次完整生成 + 界面层自检，结果写进 selftest.log
+像素绘画图生成器.exe --selftest
 ```
+
+出错时程序会把完整 traceback 写到 exe 旁边的 `logs/` 目录
+（界面日志关掉窗口就没了，文件版才能事后查）。
 
 这些检查只能说明"没有致命缺陷"，**不能证明它好看**。好不好看还得人眼说了算。
 

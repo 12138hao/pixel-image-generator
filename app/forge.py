@@ -253,7 +253,33 @@ def download_image(img, dest, server=None):
 # ---------------------------------------------------------------- 主流程
 
 
+# 视角预设：描述里没写视角时，用它主动指定（2026-12-02 新增）
+VIEW_WORDS = {
+    "auto": "",
+    "front": "front view, facing the viewer",
+    "side_r": "side view, standing in profile facing right",
+    "side_l": "side view, standing in profile facing left",
+    "back": "back view, seen from behind",
+    "three_quarter": "three-quarter view, slightly angled",
+}
+
+
 def build_prompt(desc, cfg):
+    out = _build_prompt_inner(desc, cfg)
+    v = (cfg or {}).get("view") or "auto"
+    add = VIEW_WORDS.get(v, "")
+    if add:
+        # 视角词必须放**最前面**：SDXL 对靠前的词权重明显更高，
+        # 放句尾实测几乎不起作用（同一提示词出图仍是正面）。
+        marker = "pixel art sprite of "
+        if out.startswith(marker):
+            out = marker + add + ", " + out[len(marker):]
+        else:
+            out = add + ", " + out
+    return out
+
+
+def _build_prompt_inner(desc, cfg):
     en = desc.strip()
     if cfg.get("translate", True):
         try:
@@ -380,12 +406,26 @@ def forge(desc, out_dir, cfg=None, n=4, seed=1234, progress=None, ref_png=None):
                 raws.append(p)
             say(f"第 {i + 1}/{n} 张完成，{secs}s")
     else:
-        wf = build_t2i_wf(prompt, cfg["negative"], cfg, seed, batch=n)
-        imgs, secs = run_workflow(wf, server=srv)
-        for i, img in enumerate(imgs):
-            p = os.path.join(raw_dir, f"cand_{i:02d}.png")
-            download_image(img, p, server=srv)
-            raws.append(p)
+        # 2026-12-02：原来一批候选共用一个种子，出图构图几乎一样
+        # （用户反馈"千篇一律"）。改成每张独立种子，候选之间才有姿态差异。
+        secs = 0.0
+        if n <= 1:
+            wf = build_t2i_wf(prompt, cfg["negative"], cfg, seed, batch=1)
+            imgs, secs = run_workflow(wf, server=srv)
+            for i, img in enumerate(imgs):
+                p = os.path.join(raw_dir, f"cand_{i:02d}.png")
+                download_image(img, p, server=srv)
+                raws.append(p)
+        else:
+            for i in range(n):
+                wf = build_t2i_wf(prompt, cfg["negative"], cfg, seed + i, batch=1)
+                imgs, s1 = run_workflow(wf, server=srv)
+                secs += s1
+                for img in imgs:
+                    p = os.path.join(raw_dir, f"cand_{i:02d}.png")
+                    download_image(img, p, server=srv)
+                    raws.append(p)
+                say(f"第 {i + 1}/{n} 张完成，{s1}s")
         say(f"出图 {len(raws)} 张，用时 {secs}s")
 
     results = []

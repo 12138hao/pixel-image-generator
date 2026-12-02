@@ -402,16 +402,26 @@ class MainWindow(QWidget):
             self.style.addItem(v, k)
         self.style.setCurrentIndex(0)
         g.addWidget(self.style, 1, 1)
-        g.addWidget(QLabel("候选数量"), 2, 0)
+        # 视角：默认"自动"不加视角词；想要侧身/背面时明确指定（2026-12-02 新增）
+        g.addWidget(QLabel("视角"), 2, 0)
+        self.view = QComboBox()
+        for _k, _v in (("auto", "自动（按描述）"), ("front", "正面"),
+                       ("three_quarter", "四分之三侧"), ("side_l", "侧面朝左"),
+                       ("side_r", "侧面朝右"), ("back", "背面")):
+            self.view.addItem(_v, _k)
+        self.view.setToolTip("生成的朝向。自动 = 不额外指定，让模型按描述自己定；\n"
+                             "想要侧身立绘就选侧面，动作帧更自然。")
+        g.addWidget(self.view, 2, 1)
+        g.addWidget(QLabel("候选数量"), 3, 0)
         self.n = QSpinBox()
         self.n.setRange(1, 8)
         self.n.setValue(2)
-        g.addWidget(self.n, 2, 1)
-        g.addWidget(QLabel("随机种子"), 3, 0)
+        g.addWidget(self.n, 3, 1)
+        g.addWidget(QLabel("随机种子"), 4, 0)
         self.seed = QSpinBox()
         self.seed.setRange(0, 999999)
         self.seed.setValue(1234)
-        g.addWidget(self.seed, 3, 1)
+        g.addWidget(self.seed, 4, 1)
         rv.addWidget(g1)
 
         row = QHBoxLayout()
@@ -861,6 +871,7 @@ class MainWindow(QWidget):
         import forge as F
         cfg = dict(F.DEFAULT)
         preset = self.preset.currentData()
+        view_key = self.view.currentData() if getattr(self, "view", None) else "auto"
         PRESET_CFG = {
             # SDXL 底模 + 像素 LoRA（主力，1024 出图再降到 128 网格）
             "sdxl_pixel": {"route": "checkpoint", "ckpt": "sd_xl_base_1.0.safetensors",
@@ -880,6 +891,7 @@ class MainWindow(QWidget):
         cfg.update(PRESET_CFG.get(preset, PRESET_CFG["sdxl_pixel"]))
         # 美术方向：真正传进 cfg，forge.build_prompt / style_negative 都会读它
         cfg["art_style"] = self.style.currentData() or "none"
+        cfg["view"] = view_key
         pname = dict(PRESETS).get(preset, preset)
         sname = dict(STYLES).get(cfg["art_style"], cfg["art_style"])
         self.append_log(f"预设：{pname}　美术方向：{sname}　种子：{self.seed.value()}")

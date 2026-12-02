@@ -225,7 +225,12 @@ def compile_prompt(desc: str, style_template: str, en_text: str | None = None) -
         subject += f", {color_txt}"
     if info["colors"]:
         subject += f", main body color {' and '.join(info['colors'])}"
-    subject += ", cute mascot proportion, simplified anatomy"
+    # 2026-12-02：去掉这句。它把什么都往"吉祥物人形站姿"上推
+    # （用户反馈：生成的图千篇一律正面站立）。
+    # 改为只在描述里出现"圆润/可爱"时才加。
+    _low_all = (desc or "")
+    if any(k in _low_all for k in ("圆润", "可爱", "圆滚滚", "萌", "Q版", "q版")):
+        subject += ", cute mascot proportion, simplified anatomy"
     if _obj_hit:
         # 小物件**必须用极简尾巴**：实测带上 "cute mascot proportion, simplified anatomy"
         # 和重复的颜色短语时，模型照样画成整张图块；
@@ -248,9 +253,11 @@ def compile_negative(desc: str, style_neg: str = "") -> str:
     # 模型经常把"生成一个角色"理解成画一张**角色设定图**（3×3 多视图），
     # 整张被像素化就废了。从源头用负向词压掉这几个概念，比事后检测可靠。
     parts += ["shadow, ground, platform, multiple characters, blurry, photo, 3d render, text"]
-    parts += ["character sheet, reference sheet, multiple views, turnaround, "
-              "grid layout, sprite sheet, concept art, several characters, "
-              "front and side view, tiled"]
+    # 2026-12-02：原来这里把 multiple views / turnaround / front and side view 一起压掉了，
+    # 本意是防"角色设定图"，但副作用是**连侧身都不让画**（用户反馈侧视图消失）。
+    # 只保留真正指向"设定图/图集"的词。
+    parts += ["character sheet, reference sheet, grid layout, sprite sheet, "
+              "several characters, tiled, multiple panels"]
     # 背景类：模型爱画"带框的精灵图"，正向压不住就再在负向里点名
     parts += ["frame, border, panel, vignette, gradient background, grey background, "
               "backdrop, floor, scenery, wall"]

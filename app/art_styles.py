@@ -7,11 +7,12 @@
 STYLES = {
     "none": {
         "name": "原样（不加风格，最稳）",
-        "free": ("pixel art sprite of {subject}, bright saturated colors, cream belly, "
-                 "big dark eyes with white highlights, clean 1px dark outline, cel shading, "
+        # 2026-12-02：这里原来写死 "cream belly, big dark eyes"——
+        # 名字叫"原样"，实际把龙也刷成奶油肚皮大眼睛的吉祥物。
+        # 改成真正中性的像素画描述。
+        "free": ("pixel art sprite of {subject}, clean 1px dark outline, cel shading, "
                  "limited palette, full body, single character, 16-bit game sprite"),
-        "sketch": ("pixel art sprite of {subject}, bright saturated colors, cream belly, "
-                   "big dark eyes with white highlights, clean 1px dark outline, cel shading, "
+        "sketch": ("pixel art sprite of {subject}, clean 1px dark outline, cel shading, "
                    "limited palette, full body, single character, 16-bit game sprite"),
         "neg": "blurry, photo, 3d render, text, watermark, clothing, realistic bird",
     },
